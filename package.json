@@ -1,0 +1,25 @@
+{
+	"name": "learn-better-together",
+	"version": "0.0.1",
+	"description": "A Discord bot that turns a regular server into a study group!",
+	"main": "app.js",
+	"scripts": {
+		"start": "node --env-file=.env app.js",
+		"dev": "nodemon --env-file=.env app.js"
+	},
+	"keywords": [
+		"discord bot",
+		"study group",
+		"study",
+		"academics"
+	],
+	"author": "Lakshya Raj",
+	"license": "MIT",
+	"type": "commonjs",
+	"dependencies": {
+		"discord.js": "^14.29.0"
+	},
+	"devDependencies": {
+		"nodemon": "^3.1.11"
+	}
+}
