@@ -1,11 +1,12 @@
 {
 	"name": "learn-better-together",
-	"version": "0.0.1",
+	"version": "0.0.2",
 	"description": "A Discord bot that turns a regular server into a study group!",
 	"main": "app.js",
 	"scripts": {
 		"start": "node --env-file=.env app.js",
-		"dev": "nodemon --env-file=.env app.js"
+		"dev": "nodemon --env-file=.env app.js",
+		"update-commands": "node --env-file=.env register-commands.js"
 	},
 	"keywords": [
 		"discord bot",
