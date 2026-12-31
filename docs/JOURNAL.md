@@ -1,0 +1,37 @@
+# Journal
+
+This journal will keep track of progress as it is made.
+
+## December 30, 2026
+
+`6:45pm` I'm adding a `JOURNAL.md` both so that Embassy review is expedited and so that my engineering process for the science fair is documented. As of right now, I have added a second command, `/setup`, and it doesn't do anything except deny users with lacking permissions. Hopefully, by the end of the day, it will do a full setup of the server.
+
+## December 23, 2026
+
+(This is written retroactively from my physical journal.)
+
+`6:45pm` The Research Plan defines the following goals:
+
+- Easy to add to servers
+- Easy to understand/use
+- Provides academic resources, if any
+
+- Responds quickly to user commands
+- Facilitates study sessions
+- Keeps discussion on-topic
+
+I'll initialize the codebase and set up the Discord bot
+
+`11:45pm` Although I was having difficulties with Discord not allowing me to use my own server, I was able to spin up a bot account and a test server. The bot is installable and responds to `/ping` now! That's all it does, but hopefully I get some time tomorrow to work on actual features. I also added a basic README for GitHub.
+
+## December 9, 2026
+
+(This is written retroactively from my physical journal.)
+
+Decided to make a Discord bot that helps manage study groups. It will ask a few questions, manage session scheduling, and provide resources. Science fair forms completed.
+
+## Physical journal
+
+I'm maintaining a physical journal for the science fair. This is what I had before I started the `JOURNAL.md`.
+
+![Authentic Engineering Journal 2027 Page 1](media/aej-27-pg1.jpg)
