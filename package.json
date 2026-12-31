@@ -1,6 +1,6 @@
 {
 	"name": "learn-better-together",
-	"version": "0.0.3",
+	"version": "0.0.4",
 	"description": "A Discord bot that turns a regular server into a study group!",
 	"main": "app.js",
 	"scripts": {
