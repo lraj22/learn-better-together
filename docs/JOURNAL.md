@@ -2,6 +2,16 @@
 
 This journal will keep track of progress as it is made.
 
+## January 1, 2027
+
+`2:15pm` I've been working on the init flow for longer than I expected, so I'm hoping to get some hours in today and get through as much of it as possible so I can work on the next steps.
+
+## December 31, 2026
+
+I didn't commit my changes on the 30th, so I'm only now committing the new 2-step sequence. The setup has 2 steps, although it's mostly just for show since it doesn't do anything in actuality. Making a setup sequence in Discord is seeming to be much harder than I initially expected, so I'm still working on just getting the components out and visible.
+
+`5:30pm` I finished creating the option to "Create New Channel/Role" in the setup sequence. Now, the bot will be able to create the study channel and study role if it hasn't been made already.
+
 ## December 30, 2026
 
 `6:45pm` I'm adding a `JOURNAL.md` both so that Embassy review is expedited and so that my engineering process for the science fair is documented. As of right now, I have added a second command, `/setup`, and it doesn't do anything except deny users with lacking permissions. Hopefully, by the end of the day, it will do a full setup of the server.
