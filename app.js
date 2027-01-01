@@ -1,9 +1,14 @@
 // app.js - the heart of the bot
 
 // require the discord.js stuff
-const { Client, Events, GatewayIntentBits, ActivityType, MessageFlags, PermissionsBitField, ChannelSelectMenuBuilder, ChannelType, ActionRowBuilder, RoleSelectMenuBuilder, TextDisplayBuilder, SelectMenuOptionBuilder, ButtonBuilder, ButtonStyle, Constants } = require('discord.js');
+const discord = require("discord.js");
+const { Client, Events, GatewayIntentBits, ActivityType, PermissionsBitField, ChannelType } = discord;
+const components = require("./components");
+const { textCmpt } = require("./helper");
 // bot token - do not log, share, or send!
 const token = process.env.DISCORD_BOT_TOKEN;
+const perms = discord.PermissionsBitField.Flags;
+const flags = discord.MessageFlags;
 
 // Create a new client instance
 const client = new Client({
@@ -27,19 +32,12 @@ client.once(Events.ClientReady, function (readyClient) {
 });
 
 client.on(Events.InteractionCreate, async function (interaction) {
-	function ephReply (message) {
-		return interaction.reply({
+	console.log(this);
+	function ephReply (message, i) {
+		return (i || interaction).reply({
 			"content": message,
-			"flags": MessageFlags.Ephemeral,
+			"flags": flags.Ephemeral,
 		});
-	}
-	
-	function textCmpt (text) {
-		return new TextDisplayBuilder().setContent(text);
-	}
-	
-	function row (...components) {
-		return new ActionRowBuilder().addComponents(...components);
 	}
 	
 	if (!interaction.isChatInputCommand()) {
@@ -55,7 +53,7 @@ client.on(Events.InteractionCreate, async function (interaction) {
 	
 	// init command to set up a server
 	if (interaction.commandName === "setup") {
-		if (!interaction.memberPermissions.has(PermissionsBitField.Flags.Administrator) && !interaction.memberPermissions.has(PermissionsBitField.Flags.ManageGuild)) {
+		if (!interaction.memberPermissions.has(perms.Administrator) && !interaction.memberPermissions.has(perms.ManageGuild)) {
 			return ephReply("You don't have the sufficient permissions to run this command. You must be an Administrator (or server owner).");
 		}
 		
@@ -63,37 +61,22 @@ client.on(Events.InteractionCreate, async function (interaction) {
 			"guildId": interaction.guildId,
 		};
 		
-		// Step 1: select reminders channel
-		const reminderChannelMenu = new ChannelSelectMenuBuilder()
-			.setCustomId("setup_reminder_channel")
-			.setPlaceholder("Step 1: Choose a channel to send reminders to")
-			.setChannelTypes(ChannelType.GuildText);
-		const newChannelOption = new ButtonBuilder()
-			.setCustomId("setup_reminder_channel_btn")
-			.setStyle(ButtonStyle.Secondary)
-			.setLabel("Create new channel ✨");
-		// Step 2: select ping role
-		const roleMenu = new RoleSelectMenuBuilder()
-			.setCustomId("setup_study_role")
-			.setPlaceholder("Step 2: Select a study role");
-		const newRoleOption = new ButtonBuilder({
-			"customId": "setup_study_role_btn",
-			"style": ButtonStyle.Secondary,
-			"label": "Create new role ✨",
-		});
-		
 		const setupComponents = [];
 		
+		// define re-referenced components here for later use
+		const channelMenu = components.reminderChannelMenu();
+		const roleMenu = components.roleMenu();
+		
 		// add step 1 components
-		setupComponents.push(textCmpt("**Server Setup:** Choose where reminders for upcoming study sessions should go."));
-		setupComponents.push(row(reminderChannelMenu));
-		if (interaction.appPermissions.has(PermissionsBitField.Flags.ManageChannels)) {
+		setupComponents.push(components.reminderChannelText());
+		setupComponents.push(channelMenu);
+		if (interaction.appPermissions.has(perms.ManageChannels)) {
 			// only show "new channel" option if bot has permission to create new channels
-			setupComponents.push(row(newChannelOption));
+			setupComponents.push(components.newChannelButton());
 		}
 		
 		const response = await interaction.reply({
-			"flags": [MessageFlags.Ephemeral, MessageFlags.IsComponentsV2],
+			"flags": [flags.Ephemeral, flags.IsComponentsV2],
 			"components": setupComponents,
 			"withResponse": true,
 		});
@@ -114,17 +97,14 @@ client.on(Events.InteractionCreate, async function (interaction) {
 							"type": ChannelType.GuildText,
 							"reason": "/setup: Requested new channel",
 						});
-						reminderChannelMenu.setDefaultChannels(newChannel.id);
+						channelMenu.setDefaultChannels(newChannel.id);
 						setupData.remindersChannelId = newChannel.id;
 					} catch (e) {
 						// lack of permissions, probably
-						return i.reply({
-							"content": "The bot doesn't have the necessary permissions to create channels. Please create a new channel yourself.",
-							"flags": MessageFlags.Ephemeral,
-						});
+						return ephReply("The bot doesn't have the necessary permissions to create channels. Please create a new channel yourself.", i);
 					}
 				} else {
-					reminderChannelMenu.setDefaultChannels(i.values[0]);
+					channelMenu.setDefaultChannels(i.values[0]);
 					setupData.remindersChannelId = i.values[0];
 				}
 				
@@ -136,11 +116,11 @@ client.on(Events.InteractionCreate, async function (interaction) {
 				setupStep = Math.max(2, setupStep); // do not downgrade step
 				
 				// add next step
-				setupComponents.push(textCmpt("**Server Setup (2/2):** Pick a role to ping when it's study time - which role is for your studiers?"));
-				setupComponents.push(row(roleMenu));
-				if (interaction.appPermissions.has(PermissionsBitField.Flags.ManageRoles)) {
+				setupComponents.push(components.roleText());
+				setupComponents.push(roleMenu);
+				if (interaction.appPermissions.has(perms.ManageRoles)) {
 					// only show "new role" option if bot has permission to create new roles
-					setupComponents.push(row(newRoleOption));
+					setupComponents.push(components.newRoleButton());
 				}
 				return await i.update({
 					"components": setupComponents,
@@ -154,7 +134,7 @@ client.on(Events.InteractionCreate, async function (interaction) {
 							"name": "Study Sessions Ping",
 							"hoist": false,
 							"position": 1,
-							"permissions": new PermissionsBitField(), // no permissions
+							"permissions": new PermissionsBitField(), // no permissions (empty bitfield)
 							"mentionable": true,
 						});
 						roleMenu.setDefaultRoles(newRole.id);
@@ -162,10 +142,7 @@ client.on(Events.InteractionCreate, async function (interaction) {
 					} catch (e) {
 						// lack of permissions, probably
 						console.log(e);
-						return i.reply({
-							"content": "The bot doesn't have the necessary permissions to create roles. Please create a new role yourself.",
-							"flags": MessageFlags.Ephemeral,
-						});
+						return ephReply("The bot doesn't have the necessary permissions to create roles. Please create a new role yourself.", i);
 					}
 				} else {
 					roleMenu.setDefaultRoles(i.values[0]);
