@@ -8,6 +8,8 @@ This journal will keep track of progress as it is made.
 
 `3:15pm` I refactored the code a lot in order to make it more workable later. Namely, I added a separate file for "reusable" components, and another file for helper functions like `row` and `textCmpt` that are used to simplify the complext discord.js experience. The `app.js` file should be a little simpler now, but we will see.
 
+`6:30pm` I added a start step and further refactored the code. I made minor adjustments to phrasing and step handling. However, I feel that all this optimization is too much work and time for something so minimal.
+
 ## December 31, 2026
 
 I didn't commit my changes on the 30th, so I'm only now committing the new 2-step sequence. The setup has 2 steps, although it's mostly just for show since it doesn't do anything in actuality. Making a setup sequence in Discord is seeming to be much harder than I initially expected, so I'm still working on just getting the components out and visible.
