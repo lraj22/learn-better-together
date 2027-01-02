@@ -4,9 +4,7 @@
 const discord = require("discord.js");
 const { Client, Events, GatewayIntentBits, ActivityType, PermissionsBitField, ChannelType } = discord;
 const components = require("./components");
-const { textCmpt } = require("./helper");
-// bot token - do not log, share, or send!
-const token = process.env.DISCORD_BOT_TOKEN;
+const { row, textCmpt } = require("./helper");
 const perms = discord.PermissionsBitField.Flags;
 const flags = discord.MessageFlags;
 
@@ -32,7 +30,6 @@ client.once(Events.ClientReady, function (readyClient) {
 });
 
 client.on(Events.InteractionCreate, async function (interaction) {
-	console.log(this);
 	function ephReply (message, i) {
 		return (i || interaction).reply({
 			"content": message,
@@ -53,35 +50,24 @@ client.on(Events.InteractionCreate, async function (interaction) {
 	
 	// init command to set up a server
 	if (interaction.commandName === "setup") {
-		if (!interaction.memberPermissions.has(perms.Administrator) && !interaction.memberPermissions.has(perms.ManageGuild)) {
-			return ephReply("You don't have the sufficient permissions to run this command. You must be an Administrator (or server owner).");
+		if (!interaction.memberPermissions.has(perms.ManageGuild, true)) {
+			return ephReply("You don't have the sufficient permissions to run this command. You must be server admin/owner, or have Manage Server permissions.");
 		}
 		
 		const setupData = {
 			"guildId": interaction.guildId,
 		};
 		
-		const setupComponents = [];
+		const setupComponents = [components.startText()];
 		
 		// define re-referenced components here for later use
-		const channelMenu = components.reminderChannelMenu();
+		const channelMenu = components.channelMenu();
 		const roleMenu = components.roleMenu();
 		
-		// add step 1 components
-		setupComponents.push(components.reminderChannelText());
-		setupComponents.push(channelMenu);
-		if (interaction.appPermissions.has(perms.ManageChannels)) {
-			// only show "new channel" option if bot has permission to create new channels
-			setupComponents.push(components.newChannelButton());
-		}
-		
-		const response = await interaction.reply({
+		const collector = (await interaction.reply({
 			"flags": [flags.Ephemeral, flags.IsComponentsV2],
-			"components": setupComponents,
-			"withResponse": true,
-		});
-		
-		const collector = response.resource.message.createMessageComponentCollector({
+			"components": [...setupComponents, components.startBtn()],
+		})).createMessageComponentCollector({
 			"filter": i => i.user.id === interaction.user.id,
 			"time": 1000 * 60 * 5, // 5 minutes
 		});
@@ -89,7 +75,22 @@ client.on(Events.InteractionCreate, async function (interaction) {
 		let setupStep = 1;
 		
 		collector.on("collect", async i => {
-			if (i.customId.startsWith("setup_reminder_channel")) {
+			if (i.customId.startsWith("setup_start")) {
+				setupComponents[0] = components.endText();
+				setupComponents.push(components.endBtn());
+				setupComponents.push(components.newline());
+				
+				// add step 1 components
+				setupComponents.push(components.channelText());
+				setupComponents.push(row(channelMenu));
+				if (interaction.appPermissions.has(perms.ManageChannels)) {
+					// only show "new channel" option if bot has permission to create new channels
+					setupComponents.push(components.newChannelButton());
+				}
+				return await i.update({
+					"components": setupComponents,
+				});
+			} else if (i.customId.startsWith("setup_reminder_channel")) {
 				if (i.customId === "setup_reminder_channel_btn") {
 					try {
 						const newChannel = await interaction.guild.channels.create({
@@ -117,7 +118,7 @@ client.on(Events.InteractionCreate, async function (interaction) {
 				
 				// add next step
 				setupComponents.push(components.roleText());
-				setupComponents.push(roleMenu);
+				setupComponents.push(row(roleMenu));
 				if (interaction.appPermissions.has(perms.ManageRoles)) {
 					// only show "new role" option if bot has permission to create new roles
 					setupComponents.push(components.newRoleButton());
@@ -125,8 +126,7 @@ client.on(Events.InteractionCreate, async function (interaction) {
 				return await i.update({
 					"components": setupComponents,
 				});
-			} 
-			else if (i.customId.startsWith("setup_study_role")) {
+			} else if (i.customId.startsWith("setup_study_role")) {
 				if (i.customId === "setup_study_role_btn") {
 					try {
 						const newRole = await interaction.guild.roles.create({
@@ -157,25 +157,31 @@ client.on(Events.InteractionCreate, async function (interaction) {
 				setupStep = Math.max(3, setupStep); // do not downgrade step
 				
 				// end of sequence, show finish
-				await i.update({
+				collector.stop();
+				return await i.update({
 					"components": [textCmpt(`Setup complete!\n* Reminders channel: <#${setupData.remindersChannelId}>\n* Role: <@&${setupData.studyRoleId}>`)],
 				});
+			} else if (i.customId === "setup_cancel") {
 				collector.stop();
-				return;
+				return await i.update({
+					"components": [textCmpt(`Setup canceled. Run </setup:${interaction.commandId}> again`)],
+				});
 			}
 		});
 		
 		collector.on("end", (_, reason) => {
 			if (reason === "time") {
 				interaction.editReply({
-					"components": [textCmpt("The `/setup` was canceled because it timed out. Please run `/setup` again.")],
+					"components": [textCmpt(`The was canceled because it timed out. Please run </setup:${interaction.commandId}> again.`)],
 				});
 			}
 		});
 		
 		// return ephReply("This feature is still in development.");
-	}
+	} // END /setup
 });
 
+// bot token - do not log, share, or send!
+const token = process.env.DISCORD_BOT_TOKEN;
 // Log in to Discord with your client's token
 client.login(token);
